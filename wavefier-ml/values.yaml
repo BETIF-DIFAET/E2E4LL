@@ -1,0 +1,33 @@
+# This is a dummy file.
+# Please refer to the config.yaml file
+# in the root directory of this project.
+replicaCount: 1
+image:
+  repository: registry.gitlab.com/wavefier/wavefier-ml
+  tag: 2.0.0
+  pullPolicy: Always
+db:
+  host: "influxdb"
+  port: "8086"
+  name: "trigger_report_db"
+# These are global settings, 
+# shared among all Wavefier charts.
+
+fullnameOverride: "wavefier"
+
+# Only used if a shared volume is used to pass data between 
+# importers (i.e. raw and rucio importers) 
+storageClassRWX: longhorn-nfs-wavefier-stable
+# This is used also in case of an in-memory shared volume
+sharedVolumeCapacity: 9Gi
+
+kafkaBroker: "services-kafka"
+kafkaSchemaRegistry: "services-kafka-schema-registry"
+influxdbHost: "vms-services-server"
+
+pullSecret: gitlab-pull-secret-wavefier
+
+# This is for Escape data challenge
+#channel: "V1:GWOSC-16KHZ_R1_STRAIN"
+# This is for O3Replay data challenge
+channel: "V1:Hrec_hoft_16384Hz_INJ1_O3Replay"
