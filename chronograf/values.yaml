@@ -1,0 +1,14 @@
+# Default values for wavefier.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+fullnameOverride: "services"
+
+replicaCount: 1
+image:
+  repository: quay.io/influxdb/chronograf
+  tag: 1.8.10
+  pullPolicy: Always
+
+basePath: /chronograf
+

@@ -1,0 +1,9 @@
+Release installed.
+
+1. Kafka is internally available at:
+   {{ include "kafka.fullname" . }}-kafka:29092
+
+2. Kowl is puplicly available on one of the cluster nodes. 
+   To get the node port, run this command: 
+  
+   kubectl get svc -n {{ .Release.Namespace }} {{ template "kafka.fullname" . }}-kowl -o jsonpath='{.spec.ports[0].nodePort}'

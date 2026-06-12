@@ -1,0 +1,20 @@
+# Default values for wavefier.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+fullnameOverride: "services"
+
+replicaCount: 1
+image:
+  repository: grafana/grafana
+  #tag: 6.0.2
+  tag: 8.3.7
+  pullPolicy: Always
+
+volume:
+  storageClass: local-path
+  capacity: 10Gi
+
+domain: wavefier.betif-difaet.jhub
+subpath: grafana
+

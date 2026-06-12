@@ -1,0 +1,44 @@
+apiVersion: apps/v1 
+kind: StatefulSet
+metadata:
+  name: {{ include "influxdb.fullname" . }}-influxdb
+  labels:
+{{ include "influxdb.labels" . | indent 4 }}
+spec:
+  serviceName: {{ include "influxdb.fullname" . }}-influxdb
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "influxdb.fullname" . }}-influxdb
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "influxdb.fullname" . }}-influxdb
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      containers:
+      - name: influxdb
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        ports:
+        - containerPort: 8083
+        - containerPort: 8086
+        - containerPort: 8090
+        env:
+        - name: INFLUXDB_DATA_ENGINE
+          value: "tsm1"
+        - name: INFLUXDB_REPORTING_DISABLED
+          value: "false"
+        volumeMounts:
+        - name: persistence 
+          mountPath: /var/lib/influxdb
+  volumeClaimTemplates:
+    - metadata:
+        name: persistence
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: {{ .Values.volume.capacity }}
+        storageClassName: {{ .Values.volume.storageClass }}

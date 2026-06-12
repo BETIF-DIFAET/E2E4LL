@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-ini
+data:
+{{- $domain := .Values.domain }}
+{{- $subpath := .Values.subpath }}
+{{- range $path,$_ := .Files.Glob "files/grafana.ini" }}
+{{ $path | base | indent 2 }}: |-
+{{ $.Files.Get $path | indent 4 | replace "DOMAIN" $domain | replace "SUBPATH" $subpath}}
+{{- end }}
+

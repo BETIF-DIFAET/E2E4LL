@@ -1,0 +1,15 @@
+# Default values for wavefier.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+fullnameOverride: "services"
+
+replicaCount: 1
+image:
+  repository: influxdb
+  tag: 1.7.3
+  pullPolicy: Always
+
+volume:
+  storageClass: local-path
+  capacity: 10Gi

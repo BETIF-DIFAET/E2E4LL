@@ -1,0 +1,30 @@
+# Default values for wavefier.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+fullnameOverride: "services"
+
+storageClassName: local-path
+
+zookeeper:
+  replicaCount: 1
+  image:
+    repository: confluentinc/cp-zookeeper
+    tag: 5.3.0
+    pullPolicy: Always
+  clientPort: 2181
+  tickTime: 2000
+
+kafka:
+  replicaCount: 1
+  image:
+    repository: confluentinc/cp-kafka
+    tag: 5.3.0
+    pullPolicy: Always
+
+schemaRegistry:
+  replicaCount: 1
+  image:
+    repository: confluentinc/cp-schema-registry
+    tag: 5.3.0
+    pullPolicy: Always

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kafka.fullname" . }}-kowl
+  labels:
+    app.kubernetes.io/name: {{ include "kafka.fullname" . }}-kowl
+spec:
+  type: NodePort
+  ports:
+  - port: 8080
+    name: port1
+    targetPort: 8080
+    protocol: TCP
+  selector:
+    app.kubernetes.io/name: {{ include "kafka.fullname" . }}-kowl
