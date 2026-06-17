@@ -34,6 +34,11 @@ spec:
                 name:  services-kowl
                 port:
                   number: 8080
+          - path: /vms
+            pathType: Prefix
+            backend:
+              service:
+                name: vms-services-server
       host: wavefier.betif-difaet.jhub
   ingressClassName: nginx
   tls:
