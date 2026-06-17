@@ -1,0 +1,32 @@
+apiVersion: apps/v1 
+kind: Deployment
+metadata:
+  name: {{ include "trigger-handlers.fullname" . }}-trigger-handlers
+  labels:
+{{ include "trigger-handlers.labels" . | indent 4 }}  
+spec:
+  replicas: {{ .Values.replicaCount }} 
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "trigger-handlers.name" . }}-trigger-handlers
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "trigger-handlers.name" . }}-trigger-handlers
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      containers:
+      - name: triggerhandlers
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"  
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        command: ["python", "-u", "wavefier_trigger_handlers/cli/InfluxDBImporterDaemon.py"]
+        args: ["-ih","{{ .Values.influxdbHost }}", "-kbh", "{{ .Values.kafkaBroker }}", "-krh", "http://{{ .Values.kafkaSchemaRegistry }}"] 
+        env:
+        - name: CHANNEL
+          value: {{ .Values.channel }} 
+      hostname: triggerhandlers
+      restartPolicy: Always
+      imagePullSecrets:
+      - name: "{{ .Values.pullSecret }}"
+

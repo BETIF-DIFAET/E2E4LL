@@ -1,0 +1,11 @@
+replicaCount: 1
+image:
+  repository: registry.gitlab.com/wavefier/wavefier-trigger-handlers
+  tag: 2.0.0
+  pullPolicy: Always
+
+kafkaBroker: "services-kafka"
+kafkaSchemaRegistry: "services-kafka-schema-registry"
+influxdbHost: "vms-services-server"
+channel: "V1:Hrec_hoft_16384Hz_INJ1_O3Replay"
+pullSecret: gitlab-pull-secret-wavefier
