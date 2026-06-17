@@ -1,0 +1,34 @@
+apiVersion: apps/v1 
+kind: Deployment
+metadata:
+  name: {{ include "wdf.fullname" . }}
+  labels:
+{{ include "wdf.labels" . | indent 4 }}  
+spec:
+  replicas: {{ .Values.replicaCount }} 
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "wdf.name" . }}-wdf
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "wdf.name" . }}-wdf
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      containers:
+      - env:
+        - name: CHANNEL
+          value: {{ .Values.channel }} 
+        - name: KAFKA_BROKER
+          value: "{{ .Values.kafkaBroker }}:29092" 
+        - name: KAFKA_REGISTRY
+          value: "http://{{ .Values.kafkaSchemaRegistry }}:8081" 
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"  
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        name: wdf
+      hostname: wdf
+      restartPolicy: Always
+      imagePullSecrets:
+      - name: "{{ .Values.pullSecret }}"
+
