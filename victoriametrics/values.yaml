@@ -169,8 +169,8 @@ server:
     #   effect: "NoSchedule|PreferNoSchedule"
 
   # -- Pod's node selector. Details are [here](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#nodeselector)
-  nodeSelector: {}
-
+  nodeSelector:
+    accelerator: "no"
   # -- Pod affinity
   affinity: {}
 

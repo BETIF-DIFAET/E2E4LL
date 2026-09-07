@@ -26,5 +26,8 @@ spec:
           value: "{{ .Values.zookeeper.clientPort }}"
         - name: ZOOKEEPER_TICK_TIME
           value: "{{ .Values.zookeeper.tickTime }}"
+      nodeSelector:
+        accelerator: "no"
+
 
 

@@ -28,3 +28,6 @@ spec:
           value: http://{{ include "kafka.fullname" . }}-kafka-schema-registry:8081
         - name: SCHEMA_REGISTRY_LISTENERS
           value: http://0.0.0.0:8081
+      nodeSelector:
+        accelerator: "no"
+

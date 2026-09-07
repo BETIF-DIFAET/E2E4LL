@@ -37,4 +37,6 @@ spec:
       restartPolicy: Always
       imagePullSecrets:
       - name: "{{ .Values.pullSecret }}"
+      nodeSelector:
+        accelerator: "no"
 

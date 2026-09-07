@@ -47,6 +47,9 @@ spec:
             ephemeral-storage: 100Mi
           limits:
             ephemeral-storage: 100Mi
+      nodeSelector:
+        accelerator: "no"
+
       volumes:
       - name: persistence
         persistentVolumeClaim:

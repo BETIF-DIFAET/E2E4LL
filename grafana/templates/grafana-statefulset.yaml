@@ -44,6 +44,8 @@ spec:
         - name: config
           mountPath: /etc/grafana/grafana.ini
           subPath: grafana.ini
+      nodeSelector:
+        accelerator: "no"
       volumes:
       - name: config
         configMap:

@@ -27,3 +27,6 @@ spec:
         - name: SERVER_BASEPATH
           value: kowl
           #value: {{ .Release.Namespace }}/kowl
+      nodeSelector:
+        accelerator: "no"
+
