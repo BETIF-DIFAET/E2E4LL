@@ -1,0 +1,14 @@
+{{ if eq .Values.sharedVolume.enabled  true}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "offline-importer.fullname" . }}-frames-rwx
+
+spec:
+  storageClassName: {{ .Values.storageClassRWX }}
+  accessModes:                                                     
+    - ReadWriteMany                                                
+  resources:                                                       
+   requests:                                                       
+     storage: {{ .Values.sharedVolumeCapacity }} 
+{{ end }}

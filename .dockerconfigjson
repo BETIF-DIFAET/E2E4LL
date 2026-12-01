@@ -1,0 +1,10 @@
+{
+    "auths": {
+        "https://registry.gitlab.com":{
+            "username":"dummy",
+            "password":"dummy",
+            "email":"albert.einstein@ligo.org",
+            "auth":"ZHVtbXk6ZHVtbXk="
+    	}
+    }
+}
