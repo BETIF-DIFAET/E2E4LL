@@ -1,0 +1,124 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "E2E4LL.fullname" . }}
+  labels:
+    {{- include "E2E4LL.selectorLabels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: Recreate # Avoid overlapping writers during a rollout.
+  selector:
+    matchLabels:
+      {{- include "E2E4LL.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "E2E4LL.selectorLabels" . | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      terminationGracePeriodSeconds: 120
+      containers:
+        - name: igwn-connect
+          image: "{{ .Values.connector.image.repository }}:{{ .Values.connector.image.tag }}"
+          imagePullPolicy: {{ .Values.connector.image.pullPolicy }}
+          args:
+            {{- toYaml .Values.connector.args | nindent 12 }}
+          ports:
+            - name: monitoring
+              containerPort: {{ .Values.connector.monitorPort }}
+          readinessProbe:
+            httpGet: {path: /readyz, port: monitoring}
+            periodSeconds: 10
+            failureThreshold: 6
+          livenessProbe:
+            httpGet: {path: /healthz, port: monitoring}
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            failureThreshold: 6
+          volumeMounts:
+            - {name: frames, mountPath: /data}
+            {{- if .Values.inputStorage.enabled }}
+            - name: input-frames
+              mountPath: {{ .Values.inputStorage.mountPath }}
+              readOnly: {{ .Values.inputStorage.readOnly }}
+              {{- with .Values.inputStorage.subPath }}
+              subPath: {{ . | quote }}
+              {{- end }}
+            {{- end }}
+          {{- with .Values.connector.extraEnv }}
+          env:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.connector.envFrom }}
+          envFrom:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.connector.resources | nindent 12 }}
+        - name: python-processor
+          image: "{{ .Values.processor.image.repository }}:{{ .Values.processor.image.tag }}"
+          imagePullPolicy: {{ .Values.processor.image.pullPolicy }}
+          command: ["python", "-u", "/app/supervisor.py"]
+          env:
+            - {name: FRAMES_DIR, value: /data/frames}
+            - {name: STATE_DIR, value: /data/state}
+            - {name: IGWN_CHANNEL, value: {{ .Values.processor.channel | quote }}}
+            - {name: VM_IMPORT_URL, value: {{ include "E2E4LL.importUrl" . | quote }}}
+            - {name: POLL_INTERVAL, value: {{ .Values.processor.pollIntervalSeconds | quote }}}
+            - {name: RAW_MAX_RATE_HZ, value: {{ .Values.processor.rawMaxRateHz | quote }}}
+            - {name: RAW_METRIC_NAME, value: {{ .Values.processor.rawMetricName | quote }}}
+            - {name: FIT_METRIC_PREFIX, value: {{ .Values.processor.fitMetricPrefix | quote }}}
+            {{- with .Values.processor.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- with .Values.processor.envFrom }}
+          envFrom:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - {name: frames, mountPath: /data}
+          resources:
+            {{- toYaml .Values.processor.resources | nindent 12 }}
+      volumes:
+        - name: frames
+          emptyDir:
+            sizeLimit: {{ .Values.sharedStorage.sizeLimit }}
+
+        {{- if .Values.inputStorage.enabled }}
+        - name: input-frames
+          {{- if eq .Values.inputStorage.type "hostPath" }}
+          hostPath:
+            path: {{ .Values.inputStorage.hostPath | quote }}
+            type: Directory
+          {{- else if eq .Values.inputStorage.type "pvc" }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.inputStorage.existingClaim | quote }}
+            readOnly: {{ .Values.inputStorage.readOnly }}
+          {{- else }}
+          {{- fail "inputStorage.type must be hostPath or pvc" }}
+          {{- end }}
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

@@ -1,0 +1,117 @@
+replicaCount: 1 # Keep at 1: the source should not be ingested twice.
+ingress: true
+imagePullSecrets: [] # e.g. [{name: igwn-registry}]
+nameOverride: ""
+fullnameOverride: ""
+
+hostname: "betif-difaet.e2e4ll"
+
+connector:
+  image:
+    repository: containers.ligo.org/ngdd/igwn-connect
+    tag: latest # Replace with a verified release tag or immutable digest.
+    pullPolicy: IfNotPresent
+  # Example uses an Arrakis stream. Replace the server/channel with your environment.
+  # Alternatively configure --source lldd with its Kafka arguments.
+  args:
+    - --source
+    - replay
+    - --sink
+    - frames
+    - --frames
+    - /input/frames
+    - --replay-start  
+    - "1396416512"
+    - --replay-end
+    - "1396420608"
+    - --channels
+    - L1:GWOSC-4KHZ_R1_DQMASK
+    - --target-latency
+    - "1"
+    - --frame-duration
+    - "1"
+    - --output-dir
+    - /data/frames
+    - --max-files
+    - "50"
+    - --skip-all-gap
+    - --monitor
+    - --monitor-port
+    - "9090"
+  monitorPort: 9090 # Must match the --monitor-port argument above.
+  extraEnv: [] # e.g. [{name: SOME_TOKEN_FILE, value: /var/run/secrets/...}]
+  envFrom: []
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 1Gi}
+
+inputStorage:
+  enabled: true
+  type: pvc
+  hostPath: ""
+  existingClaim: e2e-replay-pvc
+  mountPath: /input/frames
+  subPath: virgo/testarrakis/L1
+  readOnly: true
+
+processor:
+  image:
+    repository: marcolorusso/test-processor # Build and push this image.
+    tag: "latest"
+    pullPolicy: Always
+  channel: L1:GWOSC-4KHZ_R1_DQMASK
+  pollIntervalSeconds: 1
+  # Limit ingestion. VictoriaMetrics timestamps have millisecond resolution;
+  # high-rate detector data should be stored in dedicated waveform storage.
+  rawMaxRateHz: 64
+  rawMetricName: igwn_timeseries_value
+  fitMetricPrefix: igwn_linear_fit
+  extraEnv: []
+  envFrom: []
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {memory: 2Gi}
+
+# An explicit import URL overrides the embedded endpoint.
+victoriaMetrics:
+  importUrl: ""
+
+victoriametrics:
+  enabled: true
+  server:
+    # Use a unique name per release if installing twice in one namespace.
+    fullnameOverride: victoriametrics
+    mode: deployment #statefulSet
+    retentionPeriod: "30d"
+    persistentVolume:
+      enabled: false
+        #      size: 50Gi
+        #      storageClassName: ""
+        #      accessModes: [ReadWriteOnce]
+    service:
+      type: ClusterIP
+      servicePort: 8429
+    ingress:
+      enabled: false
+    resources:
+      requests: {cpu: "1", memory: 2Gi}
+      limits: {cpu: "4", memory: 8Gi}
+
+sharedStorage:
+  # EmptyDir is NOT durable: add a PVC and checkpointing for production use.
+  sizeLimit: 10Gi
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/path: /metrics
+  prometheus.io/port: "9090"
+
+podSecurityContext:
+  fsGroup: 1000 # Ensure both images can access the shared directory.
+
+nodeSelector: {
+              "nvidia.com/gpu.present": "false",
+               "accelerator": "no"
+              }                                    
+tolerations: []
+affinity: {}
