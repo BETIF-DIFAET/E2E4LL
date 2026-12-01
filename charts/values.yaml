@@ -82,12 +82,20 @@ victoriametrics:
     # Use a unique name per release if installing twice in one namespace.
     fullnameOverride: victoriametrics
     mode: deployment #statefulSet
+    nodeSelector: 
+      nvidia.com/gpu.present: "false"
+      accelerator: "no"
     retentionPeriod: "30d"
     persistentVolume:
       enabled: false
         #      size: 50Gi
         #      storageClassName: ""
         #      accessModes: [ReadWriteOnce]
+    http:
+      - name: http
+        primary: true
+        value: ":8429"
+        tls: false
     service:
       type: ClusterIP
       servicePort: 8429
