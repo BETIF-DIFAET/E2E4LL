@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: PersistentVolume
+
+metadata:
+  name: e2e-replay-pv
+
+spec:
+  capacity:
+    storage: 10Ti
+
+  volumeMode: Filesystem
+
+  accessModes:
+    - ReadOnlyMany
+
+  persistentVolumeReclaimPolicy: Retain
+
+  storageClassName: ""
+
+  claimRef:
+    namespace: e2e4ll
+    name: e2e-replay-pvc
+
+  nfs:
+    path: /srv/nfs/k8s/jhub-jhub-shared-pvc-pvc-b1a93dff-35ec-4a14-8428-d7db1f35250d
+    server: 10.10.142.127
+    readOnly: true
+
+---
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+
+metadata:
+  name: e2e-replay-pvc
+  namespace: e2e4ll
+
+spec:
+  accessModes:
+    - ReadOnlyMany
+
+  resources:
+    requests:
+      storage: 10Ti
+
+  storageClassName: ""
+
+  volumeName: e2e-replay-pv
