@@ -32,5 +32,5 @@ jobs:
         no-cache: true
         tags: |
             ghcr.io/${{ steps.get_repo_owner.outputs.repo_owner }}/wdf-online:${{ env.RELEASE_VERSION }}
-        file: ./stable/jhubaas/docker/Dockerfile
+        file: ./charts/processor/Dockerfile
         platforms: linux/amd64
