@@ -20,15 +20,16 @@ connector:
     - frames
     - --frames
     - /input/frames
-    - --target-latency
-    - "1"
     - --frame-duration
     - "1"
     - --output-dir
     - /data/frames
-    - --max-files
-    - "50"
-    - --skip-all-gap
+    - --replay-offset
+    - "0"
+    - --frame-description
+    - O4b_1s
+    - --retention-time
+    - "3600"
     - --monitor
     - --monitor-port
     - "9090"
@@ -134,8 +135,8 @@ nodeSelector: {
 tolerations: []
 affinity: {}
 replay:
-  start: '1396416512'
-  end: '1396486144'
+  start: '1396498100'
+  end: '1396505800'
 
 pipelines:
   v1:

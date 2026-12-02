@@ -20,7 +20,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- .Values.victoriaMetrics.importUrl -}}
 {{- else if .Values.victoriametrics.enabled -}}
 {{- $name := required "victoriametrics.server.fullnameOverride is required for automatic endpoint discovery" .Values.victoriametrics.server.fullnameOverride -}}
-{{- printf "http://%s:%v/api/v1/import" $name .Values.victoriametrics.server.service.servicePort -}}
+{{- printf "http://%s:%v" $name .Values.victoriametrics.server.service.servicePort -}}
 {{- else -}}
 {{- fail "Set victoriaMetrics.importUrl when victoriametrics.enabled is false" -}}
 {{- end -}}
