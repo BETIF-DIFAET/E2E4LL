@@ -48,7 +48,7 @@ inputStorage:
   existingClaim: e2e-replay-pvc
   mountPath: /input/frames
   readOnly: true
-  #subPath: virgo/data/public-O4b/
+  subPath: virgo/data/public-O4b/
 
 processor:
   image:
@@ -136,8 +136,6 @@ pipelines:
     - V1:GWOSC-4KHZ_R1_DQMASK
     fitChannels:
     - V1:GWOSC-4KHZ_R1_STRAIN
-    inputStorage:
-      subPath: virgo/data/public-O4b/V1
   h1:
     enabled: true
     interferometer: H1
@@ -150,8 +148,6 @@ pipelines:
     - H1:GWOSC-4KHZ_R1_DQMASK
     fitChannels:
     - H1:GWOSC-4KHZ_R1_STRAIN
-    inputStorage:
-      subPath: virgo/data/public-O4b/H1
   l1:
     enabled: true
     interferometer: L1
@@ -164,5 +160,3 @@ pipelines:
     - L1:GWOSC-4KHZ_R1_DQMASK
     fitChannels:
     - L1:GWOSC-4KHZ_R1_STRAIN
-    inputStorage:
-      subPath: virgo/data/public-O4b/L1

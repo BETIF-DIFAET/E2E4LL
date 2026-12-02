@@ -80,10 +80,10 @@ spec:
             - {name: frames, mountPath: /data}
             {{- if $root.Values.inputStorage.enabled }}
             - name: input-frames
-              mountPath: {{ $root.Values.inputStorage.mountPath }}
+              mountPath: {{ $root.Values.inputStorage.mountPath | quote }}
               readOnly: {{ $root.Values.inputStorage.readOnly }}
               {{- with $root.Values.inputStorage.subPath }}
-              subPath: {{ . | quote }}
+              subPath: {{ printf "%s/%s" ($root.Values.inputStorage.subPath | trimSuffix "/") $pipeline.interferometer | quote }}
               {{- end }}
             {{- end }}
           {{- with $root.Values.connector.extraEnv }}
