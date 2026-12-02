@@ -1,43 +1,71 @@
+{{- $root := . }}
+{{- range $name, $pipeline := .Values.pipelines }}
+{{- if $pipeline.enabled }}
+{{- if not $pipeline.channels }}{{ fail (printf "%s: channels must not be empty" $name) }}{{ end }}
+{{- range concat $pipeline.rawChannels $pipeline.fitChannels }}
+{{- if not (has . $pipeline.channels) }}{{ fail (printf "%s: worker channel %s not in channels" $name .) }}{{ end }}
+{{- end }}
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "E2E4LL.fullname" . }}
+  name: {{ printf "%s-%s" $root.Release.Name $name | quote }}
   labels:
-    {{- include "E2E4LL.selectorLabels" . | nindent 4 }}
+    {{- include "E2E4LL.selectorLabels" $root | nindent 4 }}
+    igwn.interferometer: {{ $pipeline.interferometer | quote }}
+    igwn.pipeline: {{ $name | quote }}
 spec:
-  replicas: {{ .Values.replicaCount }}
+  replicas: {{ $root.Values.replicaCount }}
   strategy:
     type: Recreate # Avoid overlapping writers during a rollout.
   selector:
     matchLabels:
-      {{- include "E2E4LL.selectorLabels" . | nindent 6 }}
+      {{- include "E2E4LL.selectorLabels" $root | nindent 6 }}
+      igwn.interferometer: {{ $pipeline.interferometer | quote }}
+      igwn.pipeline: {{ $name | quote }}
   template:
     metadata:
       labels:
-        {{- include "E2E4LL.selectorLabels" . | nindent 8 }}
-      {{- with .Values.podAnnotations }}
+        {{- include "E2E4LL.selectorLabels" $root | nindent 8 }}
+        igwn.interferometer: {{ $pipeline.interferometer | quote }}
+        igwn.pipeline: {{ $name | quote }}
+      {{- with $root.Values.podAnnotations }}
       annotations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
     spec:
-      {{- with .Values.imagePullSecrets }}
+      {{- with $root.Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.podSecurityContext }}
+      {{- with $root.Values.podSecurityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       terminationGracePeriodSeconds: 120
       containers:
         - name: igwn-connect
-          image: "{{ .Values.connector.image.repository }}:{{ .Values.connector.image.tag }}"
-          imagePullPolicy: {{ .Values.connector.image.pullPolicy }}
+          image: "{{ $root.Values.connector.image.repository }}:{{ $root.Values.connector.image.tag }}"
+          imagePullPolicy: {{ $root.Values.connector.image.pullPolicy }}
           args:
-            {{- toYaml .Values.connector.args | nindent 12 }}
+            {{- toYaml $root.Values.connector.args | nindent 12 }}
+            - --replay-start
+            - {{ $root.Values.replay.start | quote }}
+            - --replay-end
+            - {{ $root.Values.replay.end | quote }}
+            - --channels
+            {{- range $pipeline.channels }}
+            - {{ . | quote }}
+            {{- end }}
+            {{- if $root.Values.connector.monitoring.enabled }}
+            - --monitor
+            - --monitor-port
+            - {{ $root.Values.connector.monitorPort | quote }}
+            {{- end }}
+          {{- if $root.Values.connector.monitoring.enabled }}
           ports:
             - name: monitoring
-              containerPort: {{ .Values.connector.monitorPort }}
+              containerPort: {{ $root.Values.connector.monitorPort }}
           readinessProbe:
             httpGet: {path: /readyz, port: monitoring}
             periodSeconds: 10
@@ -47,78 +75,88 @@ spec:
             initialDelaySeconds: 30
             periodSeconds: 15
             failureThreshold: 6
+          {{- end }}
           volumeMounts:
             - {name: frames, mountPath: /data}
-            {{- if .Values.inputStorage.enabled }}
+            {{- if $root.Values.inputStorage.enabled }}
             - name: input-frames
-              mountPath: {{ .Values.inputStorage.mountPath }}
-              readOnly: {{ .Values.inputStorage.readOnly }}
-              {{- with .Values.inputStorage.subPath }}
+              mountPath: {{ $root.Values.inputStorage.mountPath }}
+              readOnly: {{ $root.Values.inputStorage.readOnly }}
+              {{- with $root.Values.inputStorage.subPath }}
               subPath: {{ . | quote }}
               {{- end }}
             {{- end }}
-          {{- with .Values.connector.extraEnv }}
+          {{- with $root.Values.connector.extraEnv }}
           env:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- with .Values.connector.envFrom }}
+          {{- with $root.Values.connector.envFrom }}
           envFrom:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           resources:
-            {{- toYaml .Values.connector.resources | nindent 12 }}
+            {{- toYaml $root.Values.connector.resources | nindent 12 }}
         - name: python-processor
-          image: "{{ .Values.processor.image.repository }}:{{ .Values.processor.image.tag }}"
-          imagePullPolicy: {{ .Values.processor.image.pullPolicy }}
+          image: "{{ $root.Values.processor.image.repository }}:{{ $root.Values.processor.image.tag }}"
+          imagePullPolicy: {{ $root.Values.processor.image.pullPolicy }}
           command: ["python", "-u", "/app/supervisor.py"]
           env:
             - {name: FRAMES_DIR, value: /data/frames}
             - {name: STATE_DIR, value: /data/state}
-            - {name: IGWN_CHANNEL, value: {{ .Values.processor.channel | quote }}}
-            - {name: VM_IMPORT_URL, value: {{ include "E2E4LL.importUrl" . | quote }}}
-            - {name: POLL_INTERVAL, value: {{ .Values.processor.pollIntervalSeconds | quote }}}
-            - {name: RAW_MAX_RATE_HZ, value: {{ .Values.processor.rawMaxRateHz | quote }}}
-            - {name: RAW_METRIC_NAME, value: {{ .Values.processor.rawMetricName | quote }}}
-            - {name: FIT_METRIC_PREFIX, value: {{ .Values.processor.fitMetricPrefix | quote }}}
-            {{- with .Values.processor.extraEnv }}
+            - name: IGWN_INTERFEROMETER
+              value: {{ $pipeline.interferometer | quote }}
+            - name: IGWN_CHANNELS
+              value: {{ $pipeline.channels | toJson | quote }}
+            - name: RAW_CHANNELS
+              value: {{ $pipeline.rawChannels | toJson | quote }}
+            - name: FIT_CHANNELS
+              value: {{ $pipeline.fitChannels | toJson | quote }}
+            - {name: VM_IMPORT_URL, value: {{ include "E2E4LL.importUrl" $root | quote }}}
+            - {name: POLL_INTERVAL, value: {{ $root.Values.processor.pollIntervalSeconds | quote }}}
+            - {name: RAW_MAX_RATE_HZ, value: {{ $root.Values.processor.rawMaxRateHz | quote }}}
+            - {name: RAW_METRIC_NAME, value: {{ $root.Values.processor.rawMetricName | quote }}}
+            - {name: FIT_METRIC_PREFIX, value: {{ $root.Values.processor.fitMetricPrefix | quote }}}
+            {{- with $root.Values.processor.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
-          {{- with .Values.processor.envFrom }}
+          {{- with $root.Values.processor.envFrom }}
           envFrom:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           volumeMounts:
             - {name: frames, mountPath: /data}
           resources:
-            {{- toYaml .Values.processor.resources | nindent 12 }}
+            {{- toYaml $root.Values.processor.resources | nindent 12 }}
       volumes:
         - name: frames
           emptyDir:
-            sizeLimit: {{ .Values.sharedStorage.sizeLimit }}
+            sizeLimit: {{ $root.Values.sharedStorage.sizeLimit }}
 
-        {{- if .Values.inputStorage.enabled }}
+        {{- if $root.Values.inputStorage.enabled }}
         - name: input-frames
-          {{- if eq .Values.inputStorage.type "hostPath" }}
+          {{- if eq $root.Values.inputStorage.type "hostPath" }}
           hostPath:
-            path: {{ .Values.inputStorage.hostPath | quote }}
+            path: {{ $root.Values.inputStorage.hostPath | quote }}
             type: Directory
-          {{- else if eq .Values.inputStorage.type "pvc" }}
+          {{- else if eq $root.Values.inputStorage.type "pvc" }}
           persistentVolumeClaim:
-            claimName: {{ .Values.inputStorage.existingClaim | quote }}
-            readOnly: {{ .Values.inputStorage.readOnly }}
+            claimName: {{ $root.Values.inputStorage.existingClaim | quote }}
+            readOnly: {{ $root.Values.inputStorage.readOnly }}
           {{- else }}
           {{- fail "inputStorage.type must be hostPath or pvc" }}
           {{- end }}
         {{- end }}
-      {{- with .Values.nodeSelector }}
+      {{- with $root.Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.tolerations }}
+      {{- with $root.Values.tolerations }}
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.affinity }}
+      {{- with $root.Values.affinity }}
       affinity:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+{{- end }}
+{{- end }}

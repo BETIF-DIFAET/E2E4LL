@@ -20,12 +20,6 @@ connector:
     - frames
     - --frames
     - /input/frames
-    - --replay-start  
-    - "1396416512"
-    - --replay-end
-    - "1396420608"
-    - --channels
-    - L1:GWOSC-4KHZ_R1_DQMASK
     - --target-latency
     - "1"
     - --frame-duration
@@ -44,6 +38,8 @@ connector:
   resources:
     requests: {cpu: 100m, memory: 256Mi}
     limits: {memory: 1Gi}
+  monitoring:
+    enabled: true
 
 inputStorage:
   enabled: true
@@ -51,8 +47,8 @@ inputStorage:
   hostPath: ""
   existingClaim: e2e-replay-pvc
   mountPath: /input/frames
-  subPath: virgo/testarrakis/L1
   readOnly: true
+  #subPath: virgo/data/public-O4b/
 
 processor:
   image:
@@ -123,3 +119,50 @@ nodeSelector: {
               }                                    
 tolerations: []
 affinity: {}
+replay:
+  start: '1396416512'
+  end: '1396486144'
+
+pipelines:
+  v1:
+    enabled: true
+    interferometer: V1
+    channels:
+    - V1:GWOSC-4KHZ_R1_STRAIN
+    - V1:GWOSC-4KHZ_R1_DQMASK
+    - V1:GWOSC-4KHZ_R1_INJMASK
+    rawChannels:
+    - V1:GWOSC-4KHZ_R1_STRAIN
+    - V1:GWOSC-4KHZ_R1_DQMASK
+    fitChannels:
+    - V1:GWOSC-4KHZ_R1_STRAIN
+    inputStorage:
+      subPath: virgo/data/public-O4b/V1
+  h1:
+    enabled: true
+    interferometer: H1
+    channels:
+    - H1:GWOSC-4KHZ_R1_STRAIN
+    - H1:GWOSC-4KHZ_R1_DQMASK
+    - H1:GWOSC-4KHZ_R1_INJMASK
+    rawChannels:
+    - H1:GWOSC-4KHZ_R1_STRAIN
+    - H1:GWOSC-4KHZ_R1_DQMASK
+    fitChannels:
+    - H1:GWOSC-4KHZ_R1_STRAIN
+    inputStorage:
+      subPath: virgo/data/public-O4b/H1
+  l1:
+    enabled: true
+    interferometer: L1
+    channels:
+    - L1:GWOSC-4KHZ_R1_STRAIN
+    - L1:GWOSC-4KHZ_R1_DQMASK
+    - L1:GWOSC-4KHZ_R1_INJMASK
+    rawChannels:
+    - L1:GWOSC-4KHZ_R1_STRAIN
+    - L1:GWOSC-4KHZ_R1_DQMASK
+    fitChannels:
+    - L1:GWOSC-4KHZ_R1_STRAIN
+    inputStorage:
+      subPath: virgo/data/public-O4b/L1
