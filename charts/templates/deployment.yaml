@@ -104,7 +104,7 @@ spec:
               value: {{ $pipeline.interferometer | quote }}
 
             - name: INFLUX_URL
-              value: {{ include "E2E4LL.influxUrl" $root | quote }}
+              value: {{ include "E2E4LL.importUrl" $root | quote }}
 
             {{- range $key, $value := $root.Values.processor.env }}
             - name: {{ $key }}
