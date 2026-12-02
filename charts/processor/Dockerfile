@@ -17,4 +17,4 @@ COPY wdf_live.py live_strain.py ar_whiten.py run.py /app/
 ENV HOME=/tmp MPLCONFIGDIR=/tmp PYTHONUNBUFFERED=1 \
     EMIT=jsonl EMIT_DIR=/emit FRAMES_DIR=/frames WDF_CONFIG=/config/config.toml
 RUN chmod -R a+rX /app
-ENTRYPOINT ["python", "-u", "/app/run_ifo.py"]
+ENTRYPOINT ["python", "-u", "/app/run.py"]
