@@ -7,7 +7,7 @@ import time
 import gwframe
 import numpy as np
 
-from common import CHANNEL, frame_paths, mark_done, post_json_lines, unix_ms_from_gps
+from common import worker_channels, labels, frame_paths, mark_done, post_json_lines, unix_ms_from_gps
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s raw %(levelname)s %(message)s")
 LOG = logging.getLogger(__name__)
@@ -15,8 +15,8 @@ MAX_HZ = float(os.environ.get("RAW_MAX_RATE_HZ", "64"))
 METRIC = os.environ.get("RAW_METRIC_NAME", "igwn_timeseries_value")
 
 
-def process_file(path):
-    series = gwframe.read(str(path), CHANNEL)
+def process_file(path, channel):
+    series = gwframe.read(str(path), channel)
     sample_rate = float(series.sample_rate)
     # This is sampling, NOT anti-aliased scientific downsampling.
     stride = max(1, math.ceil(sample_rate / MAX_HZ))
@@ -32,7 +32,7 @@ def process_file(path):
         loc = indices[i:i + 4096]
         vals = values[i:i + 4096]
         rows.append({
-            "metric": {"__name__": METRIC, "channel": CHANNEL},
+            "metric": {"__name__": METRIC, **labels(channel)},
             "values": vals.tolist(),
             "timestamps": [start_ms + round(float(j) * 1000 / sample_rate) for j in loc],
         })
@@ -44,12 +44,12 @@ def process_file(path):
 def main():
     if not (0 < MAX_HZ <= 1000):
         raise ValueError("RAW_MAX_RATE_HZ must be in (0,1000] for millisecond timestamps")
-    for path, marker in frame_paths("raw"):
+    for path, channel, marker in frame_paths("raw", worker_channels("RAW_CHANNELS")):
         try:
-            process_file(path)
+            process_file(path, channel)
             mark_done(marker)
         except Exception:
-            LOG.exception("Raw publisher failed for %s (will retry)", path)
+            LOG.exception("Raw publisher failed for %s channel %s (will retry)", path, channel)
             time.sleep(1)
 
 
