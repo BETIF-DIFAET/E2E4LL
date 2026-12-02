@@ -1,8 +1,17 @@
-"""Launch two independent Python processes; fail the container if either dies."""
+"""Launch live_strain.py and ar_whiten.py of one detector as two independent processes; stop the container if either exits.
+
+    python run_ifo.py --ifo H1 [wdf_live options, passed to both scripts]
+"""
+import os
 import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ARGV = sys.argv[1:]
+IFO = ARGV[ARGV.index("--ifo") + 1] if "--ifo" in ARGV else os.environ.get("IFO", "H1")
 
 children = []
 stopping = False
@@ -18,8 +27,8 @@ def shutdown(*_):
 
 signal.signal(signal.SIGTERM, shutdown)
 signal.signal(signal.SIGINT, shutdown)
-for script in ("raw_publisher.py", "fit_publisher.py"):
-    children.append(subprocess.Popen([sys.executable, "-u", "/app/" + script]))
+for script in ("live_strain.py", "ar_whiten.py"):
+    children.append(subprocess.Popen([sys.executable, "-u", str(HERE / script), *ARGV], env={**os.environ, "IFO": IFO}))
 
 try:
     while not stopping:

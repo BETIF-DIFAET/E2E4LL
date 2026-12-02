@@ -52,16 +52,30 @@ inputStorage:
 
 processor:
   image:
-    repository: marcolorusso/test-processor # Build and push this image.
+    repository: ghcr.io/betif-difaet/wdf-online # Build and push this image.
     tag: "latest"
     pullPolicy: Always
-  channel: L1:GWOSC-4KHZ_R1_DQMASK
-  pollIntervalSeconds: 1
-  # Limit ingestion. VictoriaMetrics timestamps have millisecond resolution;
-  # high-rate detector data should be stored in dedicated waveform storage.
-  rawMaxRateHz: 64
-  rawMetricName: igwn_timeseries_value
-  fitMetricPrefix: igwn_linear_fit
+  config: 
+    existingConfigMap: wdf-config
+  env:
+    FRAMES_DIR: /data/frames
+    EMIT_DIR: /data/emit
+    WDF_CONFIG: /config/config.toml
+
+    EMIT: influx
+    EMIT_SUB: "16"
+    START_AT: latest
+    WAIT_S: "120"
+    WDF_OVERRIDES: "{}"
+
+    ASD_BANDS: "256"
+    REFIT_S: "7200"
+    REFIT_RETRY_S: "60"
+    REFIT_SPAN_S: "900"
+    REFIT_BEFORE: "60,180,600"
+    REFIT_BAD_S: "900"
+    REFIT_TOL: "0.15"
+    QUIET_RETRIES: "0"
   extraEnv: []
   envFrom: []
   resources:
@@ -131,11 +145,6 @@ pipelines:
     - V1:GWOSC-4KHZ_R1_STRAIN
     - V1:GWOSC-4KHZ_R1_DQMASK
     - V1:GWOSC-4KHZ_R1_INJMASK
-    rawChannels:
-    - V1:GWOSC-4KHZ_R1_STRAIN
-    - V1:GWOSC-4KHZ_R1_DQMASK
-    fitChannels:
-    - V1:GWOSC-4KHZ_R1_STRAIN
   h1:
     enabled: true
     interferometer: H1
@@ -143,11 +152,6 @@ pipelines:
     - H1:GWOSC-4KHZ_R1_STRAIN
     - H1:GWOSC-4KHZ_R1_DQMASK
     - H1:GWOSC-4KHZ_R1_INJMASK
-    rawChannels:
-    - H1:GWOSC-4KHZ_R1_STRAIN
-    - H1:GWOSC-4KHZ_R1_DQMASK
-    fitChannels:
-    - H1:GWOSC-4KHZ_R1_STRAIN
   l1:
     enabled: true
     interferometer: L1
@@ -155,8 +159,3 @@ pipelines:
     - L1:GWOSC-4KHZ_R1_STRAIN
     - L1:GWOSC-4KHZ_R1_DQMASK
     - L1:GWOSC-4KHZ_R1_INJMASK
-    rawChannels:
-    - L1:GWOSC-4KHZ_R1_STRAIN
-    - L1:GWOSC-4KHZ_R1_DQMASK
-    fitChannels:
-    - L1:GWOSC-4KHZ_R1_STRAIN

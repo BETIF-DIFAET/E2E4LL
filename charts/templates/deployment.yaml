@@ -2,9 +2,6 @@
 {{- range $name, $pipeline := .Values.pipelines }}
 {{- if $pipeline.enabled }}
 {{- if not $pipeline.channels }}{{ fail (printf "%s: channels must not be empty" $name) }}{{ end }}
-{{- range concat $pipeline.rawChannels $pipeline.fitChannels }}
-{{- if not (has . $pipeline.channels) }}{{ fail (printf "%s: worker channel %s not in channels" $name .) }}{{ end }}
-{{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -99,23 +96,21 @@ spec:
         - name: python-processor
           image: "{{ $root.Values.processor.image.repository }}:{{ $root.Values.processor.image.tag }}"
           imagePullPolicy: {{ $root.Values.processor.image.pullPolicy }}
-          command: ["python", "-u", "/app/supervisor.py"]
+          args:
+            - --ifo
+            - {{ $pipeline.interferometer | quote }}
           env:
-            - {name: FRAMES_DIR, value: /data/frames}
-            - {name: STATE_DIR, value: /data/state}
-            - name: IGWN_INTERFEROMETER
+            - name: IFO
               value: {{ $pipeline.interferometer | quote }}
-            - name: IGWN_CHANNELS
-              value: {{ $pipeline.channels | toJson | quote }}
-            - name: RAW_CHANNELS
-              value: {{ $pipeline.rawChannels | toJson | quote }}
-            - name: FIT_CHANNELS
-              value: {{ $pipeline.fitChannels | toJson | quote }}
-            - {name: VM_IMPORT_URL, value: {{ include "E2E4LL.importUrl" $root | quote }}}
-            - {name: POLL_INTERVAL, value: {{ $root.Values.processor.pollIntervalSeconds | quote }}}
-            - {name: RAW_MAX_RATE_HZ, value: {{ $root.Values.processor.rawMaxRateHz | quote }}}
-            - {name: RAW_METRIC_NAME, value: {{ $root.Values.processor.rawMetricName | quote }}}
-            - {name: FIT_METRIC_PREFIX, value: {{ $root.Values.processor.fitMetricPrefix | quote }}}
+
+            - name: INFLUX_URL
+              value: {{ include "E2E4LL.influxUrl" $root | quote }}
+
+            {{- range $key, $value := $root.Values.processor.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+
             {{- with $root.Values.processor.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -125,6 +120,10 @@ spec:
           {{- end }}
           volumeMounts:
             - {name: frames, mountPath: /data}
+            - name: wdf-config
+              mountPath: /config/config.toml
+              subPath: config.toml
+              readOnly: true
           resources:
             {{- toYaml $root.Values.processor.resources | nindent 12 }}
       volumes:
@@ -146,6 +145,9 @@ spec:
           {{- fail "inputStorage.type must be hostPath or pvc" }}
           {{- end }}
         {{- end }}
+        - name: wdf-config
+          configMap:
+            name: {{ $root.Values.processor.config.existingConfigMap | quote }}
       {{- with $root.Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

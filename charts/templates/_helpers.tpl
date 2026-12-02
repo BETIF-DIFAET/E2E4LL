@@ -25,3 +25,4 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- fail "Set victoriaMetrics.importUrl when victoriametrics.enabled is false" -}}
 {{- end -}}
 {{- end -}}
+
