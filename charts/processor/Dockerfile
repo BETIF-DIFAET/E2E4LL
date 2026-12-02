@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git ca-certific
 RUN pip install --no-cache-dir "wdflow[pipeline] @ git+https://github.com/elenacuoco/wdflow@${WDFLOW_REF}"
 
 WORKDIR /app
-COPY wdf_live.py live_strain.py ar_whiten.py run_ifo.py /app/
+COPY wdf_live.py live_strain.py ar_whiten.py run.py /app/
 
 # Gira con l'uid dell'utente (docker run --user): HOME e cache di matplotlib in /tmp.
 # I dati escono con EMIT=jsonl|influx|stdout (vedi `Emitter` in wdf_live.py); i percorsi sono quelli montati da docker/wdf.sh.
