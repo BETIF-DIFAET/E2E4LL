@@ -53,7 +53,7 @@ inputStorage:
 processor:
   image:
     repository: ghcr.io/betif-difaet/wdf-online # Build and push this image.
-    tag: "latest"
+    tag: "main"
     pullPolicy: Always
   config: 
     existingConfigMap: wdf-config
